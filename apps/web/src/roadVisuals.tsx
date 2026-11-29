@@ -12,8 +12,8 @@ export function roadTextures(){
 export function useRoadTextures(){const textures=useMemo(roadTextures,[]);useEffect(()=>()=>{textures.asphalt.dispose();textures.paving.dispose()},[textures]);return textures}
 export type Surface={x:number;z:number;y:number;w:number;d:number;a?:number};
 export function RoadSurface({items,texture,tile=4}:{items:Surface[];texture:THREE.Texture;tile?:number}){
- const material=useRef<THREE.MeshStandardMaterial>(null);
- useFrame(()=>{const mat=material.current;if(!mat)return;const wet=weatherVisual.wetness;mat.roughness=.96-wet*(tile===4?.72:.42);mat.color.setScalar(1-wet*.28)});
+ const material=useRef<THREE.MeshStandardMaterial>(null);const lastWet=useRef(-1);
+ useFrame(()=>{const mat=material.current;if(!mat)return;const wet=weatherVisual.wetness;if(wet===lastWet.current)return;lastWet.current=wet;mat.roughness=.96-wet*(tile===4?.72:.42);mat.color.setScalar(1-wet*.28)});
  const geometry=useMemo(()=>{const positions:number[]=[],uv:number[]=[],indices:number[]=[];for(const p of items){const c=Math.cos(p.a??0),s=Math.sin(p.a??0),i=positions.length/3;for(const [x,z] of [[-p.w/2,-p.d/2],[-p.w/2,p.d/2],[p.w/2,p.d/2],[p.w/2,-p.d/2]]){const wx=p.x+x*c+z*s,wz=p.z-x*s+z*c;positions.push(wx,p.y,wz);uv.push(wx/tile,wz/tile)}indices.push(i,i+1,i+2,i,i+2,i+3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();return g},[items,tile]);useEffect(()=>()=>geometry.dispose(),[geometry]);return items.length?<group><mesh geometry={geometry} receiveShadow><meshStandardMaterial ref={material} map={texture} roughness={.96} metalness={0}/></mesh>{tile===4&&<Puddles geometry={geometry}/>}</group>:null
 }
 
